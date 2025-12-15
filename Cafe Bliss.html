@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cafe Bliss - Single Page</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?display=swap&family=Epilogue:wght@400;500;700;900&family=Noto+Sans:wght@400;500;700;900" rel="stylesheet">
+  <style>
+    body { font-family: Epilogue, "Noto Sans", sans-serif; }
+    @keyframes slide {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(0); }
+      25% { transform: translateX(-100%); }
+      45% { transform: translateX(-100%); }
+      50% { transform: translateX(-200%); }
+      70% { transform: translateX(-200%); }
+      75% { transform: translateX(-300%); }
+      95% { transform: translateX(-300%); }
+      100% { transform: translateX(-400%); }
+    }
+    .animate-slide { animation: slide 15s linear infinite; }
+
+    /* --- Floating cart styles --- */
+    #floating-cart {
+      position: fixed;
+      right: 1rem;
+      bottom: 1.25rem;
+      width: 64px;
+      height: 64px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #ffb86b 0%, #ec8013 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(24,20,17,0.18);
+      z-index: 60;
+      border: 2px solid rgba(255,255,255,0.6);
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #floating-cart:active { transform: scale(0.98); }
+    #floating-cart:hover { transform: translateY(-4px); box-shadow: 0 16px 30px rgba(24,20,17,0.20); }
+
+    #floating-cart svg { width:22px; height:22px; color: #fff; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12)); }
+
+    /* badge */
+    .cart-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: #0b1220; /* dark for contrast */
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+      border: 2px solid rgba(255,255,255,0.12);
+      transform-origin: center;
+    }
+
+    /* pop animation when count changes */
+    @keyframes pop {
+      0% { transform: scale(0.6); opacity: 0.6; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .badge-pop { animation: pop 360ms cubic-bezier(.2,.9,.3,1); }
+
+    /* make sure summary content isn't covered by floating button on small screens */
+    @media (max-width: 640px) {
+      #floating-cart { right: 1rem; bottom: 1rem; width:56px; height:56px; }
+      .cart-badge { top: -5px; right: -5px; min-width:20px; height:20px; font-size:11px; }
+      .page { padding-bottom: 80px; } /* avoid overlap when viewing content */
+    }
+
+    /* Accessibility focus ring */
+    #floating-cart:focus {
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(236,128,19,0.18);
+    }
+  </style>
+</head>
+<body class="bg-[#FDFBF8]">
+
+<!-- HEADER -->
+<header class="flex items-center justify-between border-b border-[#f4f2f0] px-10 py-4 bg-[#FDFBF8] sticky top-0 z-20">
+  <div class="flex items-center gap-4 text-[#181411]">
+    <div class="size-8 text-[#ec8013]">☕</div>
+    <h2 class="text-2xl font-bold">Cafe Bliss</h2>
+  </div>
+  <nav class="flex gap-6 items-center">
+    <button onclick="showPage('home')" class="hover:text-[#ec8013]">Home</button>
+    <button onclick="showPage('menu')" class="hover:text-[#ec8013]">Menu</button>
+    <!-- legacy small cart indicator (kept for screen-readers) -->
+    <button id="header-cart-vis" aria-hidden="true" class="sr-only">Cart <span id="cart-count">0</span></button>
+  </nav>
+</header>
+
+<!-- HOME -->
+<section id="home" class="page">
+  <div class="relative h-[calc(100vh-80px)] overflow-hidden">
+    <div class="absolute inset-0 flex animate-slide">
+      <div class="w-full flex-shrink-0 h-full bg-cover bg-center" style='background-image: url("https://b.zmtcdn.com/data/pictures/chains/2/20172/ce0341e58cf96f163101b4dff77ed938.jpg?fit=around|960:500&crop=960:500;*,*");'></div>
+      <div class="w-full flex-shrink-0 h-full bg-cover bg-center" style='background-image: url("https://images.unsplash.com/photo-1445116572660-236099ec97a0?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8Y29mZmVlJTIwc2hvcCUyMGJhY2tncm91bmR8ZW58MHx8MHx8fDA%3D");'></div>
+      <div class="w-full flex-shrink-0 h-full bg-cover bg-center" style='background-image: url("https://staticcookist.akamaized.net/wp-content/uploads/sites/22/2021/09/beef-burger.jpg?im=AspectCrop=(16,9);");'></div>
+      <div class="w-full flex-shrink-0 h-full bg-cover bg-center" style='background-image: url("https://i.etsystatic.com/46597384/r/il/42fb75/5355855869/il_fullxfull.5355855869_i0v5.jpg");'></div>
+    </div>
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center text-white z-10">
+      <h1 class="text-5xl sm:text-7xl font-black drop-shadow-lg">Your Daily Dose of Happiness</h1>
+      <h2 class="text-xl sm:text-2xl mt-4 drop-shadow-md">Freshly brewed coffee, delicious pastries, and a warm, inviting atmosphere.</h2>
+      <button onclick="showPage('menu')" class="mt-8 h-14 px-8 rounded-full bg-[#ec8013] text-white text-lg font-bold hover:bg-[#d47311] transition">View Our Menu</button>
+    </div>
+  </div>
+
+  <!-- Testimonials -->
+  <section class="py-20 bg-[#FDFBF8]">
+    <div class="max-w-7xl mx-auto text-center">
+      <h2 class="text-4xl font-bold">What Our Customers Say</h2>
+      <div class="mt-12 grid md:grid-cols-3 gap-8 px-6">
+        <div class="bg-white p-8 rounded-2xl shadow-lg">"Cafe Bliss is my go-to spot for my morning coffee. Cozy and friendly staff."</div>
+        <div class="bg-white p-8 rounded-2xl shadow-lg">"The coffee quality is consistently excellent. Seasonal drinks are a treat!"</div>
+        <div class="bg-white p-8 rounded-2xl shadow-lg">"Perfect place to work or meet friends. Reliable wifi and tasty pastries."</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Items -->
+  <section class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto text-center">
+      <h2 class="text-4xl font-bold">Our Featured Items</h2>
+      <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-10 px-6">
+        <div class="bg-cover bg-center h-60 rounded-2xl shadow-lg" style="background-image:url('https://thumbs.dreamstime.com/b/coffee-espresso-cup-36310917.jpg')"></div>
+        <div class="bg-cover bg-center h-60 rounded-2xl shadow-lg" style="background-image:url('https://assets.winni.in/product/primary/2024/3/94564.jpeg?dpr=2&w=220')"></div>
+        <div class="bg-cover bg-center h-60 rounded-2xl shadow-lg" style="background-image:url('https://t3.ftcdn.net/jpg/06/36/30/26/360_F_636302609_Tb1JtDTQ4zawO0ub6L2fHzlrW586f9tr.jpg')"></div>
+        <div class="bg-cover bg-center h-60 rounded-2xl shadow-lg" style="background-image:url('https://c.ndtvimg.com/2023-08/vdbpk34g_sandwich_625x300_20_August_23.jpg?im=FeatureCrop,algorithm=dnn,width=650,height=400')"></div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- MENU -->
+<section id="menu" class="page hidden px-10 py-12">
+  <h2 class="text-3xl font-bold mb-6">Menu</h2>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="menu-grid"></div>
+</section>
+
+<!-- SUMMARY -->
+<section id="summary" class="page hidden px-10 py-12 max-w-3xl mx-auto">
+  <h2 class="text-3xl font-bold mb-6">Your Order</h2>
+  <div id="order-items" class="bg-white p-6 rounded-lg shadow divide-y"></div>
+  <div class="mt-6 p-6 bg-white rounded-lg shadow">
+    <p class="flex justify-between"><span>Subtotal:</span> <span id="subtotal">₹0</span></p>
+    <p class="flex justify-between"><span>Tax (8%):</span> <span id="tax">₹0</span></p>
+    <p class="flex justify-between font-bold text-lg border-t mt-2 pt-2">
+      <span>Total:</span> <span id="total">₹0</span>
+    </p>
+    <div class="flex gap-4 mt-6">
+      <button onclick="showPage('menu')" class="flex-1 bg-stone-200 px-4 py-2 rounded-md">Edit Order</button>
+      <button onclick="payNow()" class="flex-1 bg-[#ec8013] text-white px-4 py-2 rounded-md hover:bg-[#d47311]">Checkout</button>
+    </div>
+  </div>
+</section>
+
+<!-- CONFIRMATION -->
+<section id="confirmation" class="page hidden flex items-center justify-center h-screen">
+  <div class="bg-white p-10 rounded-lg shadow-lg text-center">
+    <div class="text-green-600 text-6xl mb-4">✔</div>
+    <h2 class="text-3xl font-bold mb-2">Thank you for your order!</h2>
+    <p class="text-gray-600 mb-6">Your payment was successful. You’ll receive a confirmation shortly.</p>
+    <button onclick="showPage('home')" class="bg-[#ec8013] text-white px-6 py-3 rounded-md font-bold hover:bg-[#d47311]">Back to Home</button>
+  </div>
+</section>
+
+<!-- Floating cart button -->
+<button id="floating-cart" aria-label="View cart" title="View cart" onclick="showPage('summary')" tabindex="0">
+  <!-- shopping bag icon (SVG) -->
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 2h12l-1.2 6.8a2 2 0 0 1-2 1.6H9.2a2 2 0 0 1-2-1.6L6 2z"></path>
+    <path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"></path>
+    <path d="M16 11a4 4 0 0 1-8 0"></path>
+  </svg>
+
+  <span id="floating-badge" class="cart-badge" aria-live="polite" aria-atomic="true">0</span>
+</button>
+
+<!-- SCRIPT -->
+<script>
+  // Menu items in INR
+  const items = [
+    {name:"Latte", price:180, img:"https://www.cuisinart.com/dw/image/v2/ABAF_PRD/on/demandware.static/-/Sites-us-cuisinart-sfra-Library/default/dw42dcae51/images/recipe-Images/cafe-latte1-recipe_resized.jpg?sw=1200&sh=630"},
+    {name:"Cappuccino", price:160, img:"https://media.istockphoto.com/id/505168330/photo/cup-of-cafe-latte-with-coffee-beans-and-cinnamon-sticks.jpg?s=612x612&w=0&k=20&c=h7v8kAfWOpRapv6hrDwmmB54DqrGQWxlhP_mTeqTQPA="},
+    {name:"Americano", price:120, img:"https://kahwati.co.uk/wp-content/uploads/2022/10/a-cup-of-black-coffee-with-coffee-beans.jpg"},
+    {name:"Espresso", price:100, img:"https://aeropress.com/cdn/shop/articles/Espresso-cup-with-coffee-beans_600x.jpg?v=1681501296"},
+    {name:"Mocha", price:200, img:"https://hoxtoncoffee.com/cdn/shop/articles/latte-art-on-mocha_1200x1200.jpg?v=1660069726"},
+    {name:"Iced Coffee", price:140, img:"https://realfood.tesco.com/media/images/RFO-1400x919-IcedCoffee-76221116-2565-4103-9899-89571028018e-0-1400x919.jpg"},
+    {name:"Cold Brew", price:150, img:"https://t3.ftcdn.net/jpg/03/16/01/48/360_F_316014817_EC1KN7mAD86ALYhhwGUUeSsQoJIVMtfQ.jpg"},
+    {name:"Croissant", price:120, img:"https://cdn.britannica.com/65/235965-050-A5D740E2/Croissants-jar-of-jam.jpg"},
+    {name:"Chocolate Muffin", price:110, img:"https://queen.com.au/wp-content/uploads/2022/05/Muffins.jpg"},
+    {name:"Blueberry Scone", price:100, img:"https://thecozyapron.com/wp-content/uploads/2018/04/blueberry-scones_thecozyapron_1.jpg"},
+    {name:"Avocado Toast", price:250, img:"https://www.allrecipes.com/thmb/Tn5X9tXURgqFUsyBlhD2rEDfP-4=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/ALR-recipe-16895-fluffy-french-toast-hero-01-ddmfs-2x1-6167c563f5a9458c9e0412210ce13544.jpg"},
+    {name:"Veggie Sandwich", price:220, img:"https://static01.nyt.com/images/2024/06/17/multimedia/cm-halloumi-arugula-tomato-sandwich-chtm/cm-halloumi-arugula-tomato-sandwich-chtm-jumbo.jpg"},
+    {name:"Chicken Wrap", price:260, img:"https://static.vecteezy.com/system/resources/previews/038/469/194/non_2x/ai-generated-food-wraps-from-kilbride-free-photo.jpg"},
+    {name:"Caesar Salad", price:200, img:"https://s.lightorangebean.com/media/20240914140746/Vegan-Southwest-Salad_-done.png"},
+    {name:"Fruit Bowl", price:150, img:"https://hips.hearstapps.com/hmg-prod/images/fruit-salad-index-67c08a18a85e7.jpg?crop=0.8886221955528887xw:1xh;center,top&resize=1200:*"}
+  ];
+
+  // Generate menu
+  document.addEventListener("DOMContentLoaded", () => {
+    const grid = document.getElementById("menu-grid");
+    items.forEach(it => {
+      const div = document.createElement("div");
+      div.className = "p-6 bg-white rounded-lg shadow relative";
+      div.innerHTML = `
+        <img src="${it.img}" class="rounded-md w-full h-40 object-cover">
+        <h3 class="mt-4 text-xl font-bold">${it.name}</h3>
+        <p class="text-gray-600">₹${it.price}</p>
+        <button onclick="addToCart('${it.name}',${it.price},this)" 
+                class="mt-4 bg-[#ec8013] text-white px-4 py-2 rounded-md hover:bg-[#d47311]">Add to Cart</button>
+        <span class="added-msg absolute bottom-3 right-3 text-green-600 text-sm hidden">✔ Added</span>
+      `;
+      grid.appendChild(div);
+    });
+    updateCartCount();
+  });
+
+  // Page switching
+  function showPage(page) {
+    document.querySelectorAll('.page').forEach(sec => sec.classList.add('hidden'));
+    document.getElementById(page).classList.remove('hidden');
+    if (page === "summary") renderOrder();
+    // scroll to top of page area for better UX
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Cart logic
+  function getCart() { return JSON.parse(localStorage.getItem("cart") || "[]"); }
+  function saveCart(cart) { localStorage.setItem("cart", JSON.stringify(cart)); updateCartCount(); }
+  function updateCartCount() {
+    const cart = getCart();
+    const count = cart.reduce((a, i) => a + i.qty, 0);
+    // legacy header counter (hidden for visual reasons)
+    document.querySelectorAll("#cart-count").forEach(el => el.textContent = count);
+    // floating badge
+    const badge = document.getElementById("floating-badge");
+    // update text
+    badge.textContent = count;
+    // aria friendly notification
+    badge.setAttribute('aria-label', count + ' items in cart');
+    // small pop animation when the count changes (re-trigger)
+    badge.classList.remove('badge-pop');
+    // force reflow to restart animation
+    void badge.offsetWidth;
+    badge.classList.add('badge-pop');
+    // hide badge when 0 optional: keep visible but show 0
+    // (If you prefer to hide when 0: badge.style.display = count ? 'inline-flex' : 'none';)
+  }
+
+  function addToCart(name, price, btn) {
+    let cart = getCart();
+    const item = cart.find(i => i.name === name);
+    if (item) item.qty++;
+    else cart.push({ name, price, qty: 1 });
+    saveCart(cart);
+    const msg = btn.parentElement.querySelector(".added-msg");
+    if (msg) {
+      msg.classList.remove("hidden");
+      setTimeout(() => msg.classList.add("hidden"), 1000);
+    }
+  }
+
+  function renderOrder() {
+    const cart = getCart();
+    const container = document.getElementById("order-items");
+    container.innerHTML = "";
+    let subtotal = 0;
+    cart.forEach((item, idx) => {
+      subtotal += item.price * item.qty;
+      const div = document.createElement("div");
+      div.className = "flex justify-between py-3";
+      div.innerHTML = `
+        <div><p class="font-bold">${item.name}</p><p class="text-sm text-gray-500">Qty: ${item.qty}</p></div>
+        <div><p>₹${(item.price * item.qty).toFixed(2)}</p>
+        <button onclick="removeItem(${idx})" class="text-red-500 text-sm">Remove</button></div>`;
+      container.appendChild(div);
+    });
+    const tax = subtotal * 0.08;
+    const total = subtotal + tax;
+    document.getElementById("subtotal").textContent = `₹${subtotal.toFixed(2)}`;
+    document.getElementById("tax").textContent = `₹${tax.toFixed(2)}`;
+    document.getElementById("total").textContent = `₹${total.toFixed(2)}`;
+  }
+
+  function removeItem(index) {
+    let cart = getCart();
+    cart.splice(index, 1);
+    saveCart(cart);
+    renderOrder();
+  }
+
+  // Razorpay Payment
+  function payNow() {
+    const totalText = document.getElementById("total").textContent.replace("₹", "");
+    const total = parseFloat(totalText) * 100;
+    const options = {
+      key: "rzp_test_1DP5mmOlF5G5ag", // Replace with your Razorpay test key
+      amount: total,
+      currency: "INR",
+      name: "Cafe Bliss",
+      description: "Order Payment",
+      handler: function () {
+        localStorage.removeItem("cart");
+        updateCartCount();
+        showPage('confirmation');
+      },
+      theme: { color: "#ec8013" }
+    };
+    const rzp = new Razorpay(options);
+    rzp.open();
+  }
+</script>
+</body>
+</html>
